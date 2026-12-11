@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>크로노스봇 문의 센터</title>
+<style>
+  :root { color-scheme: dark; --bg:#14171a; --fg:#e8ecef; --lime:#9be22b; --muted:#8b949c; --line:#2b3137; --field:#1d2227; }
+  * { box-sizing: border-box; }
+  html { height:100%; -webkit-touch-callout:none; touch-action:manipulation; }
+  body { margin:0; min-height:100%; background:var(--bg); color:var(--fg);
+    font-family:"Pretendard","Noto Sans KR","Malgun Gothic",system-ui,sans-serif; }
+  .page { display:none; min-height:100vh; padding:48px 20px 56px; flex-direction:column; align-items:center; }
+  .page.active { display:flex; }
+  #home, #inquiry { -webkit-user-select:none; user-select:none; }
+  #inquiry input { -webkit-user-select:text; user-select:text; }
+  h1 { margin:0; text-align:center; font-size:clamp(34px,8vw,64px); font-weight:900; color:var(--lime); letter-spacing:-0.02em; }
+  .page-title { font-size:clamp(28px,6vw,44px); }
+  .spacer { flex:1; min-height:80px; }
+  .actions { display:flex; flex-direction:column; align-items:center; gap:14px; width:100%; }
+  .btn { display:inline-block; text-align:center; text-decoration:none; cursor:pointer; font:inherit; font-weight:700;
+    border-radius:12px; border:2px solid var(--lime); min-width:240px; }
+  .btn-main { background:var(--lime); color:#10140a; font-size:22px; padding:18px 44px; }
+  .btn-sub { background:transparent; color:var(--lime); font-size:18px; padding:14px 44px; }
+  .btn:disabled { opacity:.5; cursor:default; }
+  .btn:focus-visible, input:focus-visible, .back:focus-visible { outline:3px solid #fff; outline-offset:2px; }
+  .form-wrap { width:100%; max-width:440px; margin-top:36px; display:flex; flex-direction:column; gap:22px; }
+  label.field { display:block; font-weight:700; margin-bottom:8px; }
+  input[type="tel"], input[type="password"] { width:100%; padding:14px 16px; font:inherit; font-size:18px; color:var(--fg);
+    background:var(--field); border:1px solid var(--line); border-radius:10px; }
+  .terms-box { max-height:120px; overflow-y:auto; padding:12px 14px; font-size:14px; line-height:1.6; color:var(--muted);
+    background:var(--field); border:1px solid var(--line); border-radius:10px; }
+  .check { display:flex; gap:10px; align-items:center; cursor:pointer; }
+  .check input { width:20px; height:20px; accent-color:var(--lime); }
+  .msg { min-height:22px; text-align:center; font-weight:700; }
+  .msg.err { color:#ff7b72; } .msg.ok { color:var(--lime); }
+  .notice { margin-top:auto; padding-top:40px; text-align:center; color:var(--muted); font-size:15px; }
+  .back { background:none; border:0; color:var(--muted); font:inherit; cursor:pointer; text-decoration:underline; }
+  .admin-list { list-style:none; margin:0; padding:0; width:100%; max-width:440px; }
+  .admin-list li { display:flex; justify-content:space-between; gap:12px; padding:12px 4px; border-bottom:1px solid var(--line); }
+  .admin-list .time { color:var(--muted); font-size:14px; }
+  .admin-info { color:var(--muted); margin:24px 0 0; text-align:center; }
+</style>
+</head>
+<body>
+
+<main id="home" class="page active">
+  <h1>크로노스봇 관련 문의 센터</h1>
+  <div class="spacer"></div>
+  <div class="actions">
+    <a class="btn btn-main" href="https://open.kakao.com/me/Chronos" target="_blank" rel="noopener">[제작자 문의]</a>
+    <button class="btn btn-sub" id="goInquiry" type="button">문의</button>
+  </div>
+</main>
+
+<main id="inquiry" class="page">
+  <h1 class="page-title">문의하기</h1>
+  <div class="form-wrap">
+    <div>
+      <label class="field" for="phone">전화번호</label>
+      <input id="phone" type="tel" inputmode="numeric" placeholder="010-0000-0000" maxlength="13" autocomplete="tel">
+    </div>
+    <div>
+      <label class="field">이용약관</label>
+      <div class="terms-box">
+        문의 접수를 위해 전화번호를 수집하며, 수집된 정보는 문의 답변 목적으로만 사용됩니다.
+        답변이 완료되면 정보는 지체 없이 파기됩니다.
+      </div>
+    </div>
+    <label class="check"><input id="agree" type="checkbox"><span>이용약관에 동의합니다.</span></label>
+    <button class="btn btn-main" id="submit" type="button">문의 접수</button>
+    <div class="msg" id="msg" role="status"></div>
+    <button class="back" id="goHome" type="button">처음으로 돌아가기</button>
+  </div>
+  <p class="notice">저희는 봇을 사용하지 않아서 시간이 좀 소요됩니다.</p>
+</main>
+
+<script>
+  // ▼ Formspree 주소를 여기에 붙여넣으세요 (예: https://formspree.io/f/abcdwxyz)
+  const API_URL = 'https://formspree.io/f/mrpkpyqo';
+
+  const $ = id => document.getElementById(id);
+  const home = $('home'), inquiry = $('inquiry');
+  const phone = $('phone'), agree = $('agree'), msg = $('msg');
+
+  function route() {
+    const p = location.hash === '#inquiry' ? 'inquiry' : 'home';
+    home.classList.toggle('active', p === 'home');
+    inquiry.classList.toggle('active', p === 'inquiry');
+    window.scrollTo(0, 0);
+  }
+  window.addEventListener('hashchange', route);
+  route();
+  $('goInquiry').onclick = () => { location.hash = 'inquiry'; };
+  $('goHome').onclick = () => { history.replaceState(null, '', location.pathname); route(); };
+
+  phone.addEventListener('input', () => {
+    const d = phone.value.replace(/\D/g, '').slice(0, 11);
+    phone.value = d.length > 7 ? `${d.slice(0,3)}-${d.slice(3,7)}-${d.slice(7)}`
+                : d.length > 3 ? `${d.slice(0,3)}-${d.slice(3)}` : d;
+  });
+
+  $('submit').onclick = async () => {
+    const btn = $('submit');
+    const digits = phone.value.replace(/\D/g, '');
+    msg.className = 'msg err';
+    if (digits.length < 10) { msg.textContent = '전화번호를 정확히 입력해 주세요.'; return; }
+    if (!agree.checked) { msg.textContent = '이용약관에 동의해 주세요.'; return; }
+    if (!API_URL) { msg.textContent = '서버 주소(API_URL)가 아직 설정되지 않았습니다.'; return; }
+    btn.disabled = true;
+    try {
+      const r = await fetch(API_URL, { method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({ phone: phone.value, 접수시간: new Date().toLocaleString('ko-KR') }) });
+      if (!r.ok) throw new Error('fail');
+      msg.className = 'msg ok';
+      msg.textContent = '문의가 접수되었습니다.';
+      phone.value = ''; agree.checked = false;
+    } catch (e) {
+      msg.textContent = '접수에 실패했습니다. 잠시 후 다시 시도해 주세요.';
+    } finally { btn.disabled = false; }
+  };
+
+</script>
+</body>
+</html>
